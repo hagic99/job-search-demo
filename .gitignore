@@ -1,0 +1,12 @@
+/.demo/
+/bin/
+/exports/
+.env
+.env.*
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.pdf
+*.log
+.DS_Store

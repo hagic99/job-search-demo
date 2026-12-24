@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+<style>
+:root{color-scheme:light;font:16px/1.55 ui-sans-serif,system-ui,sans-serif;--ink:#172a27;--muted:#49625b;--green:#176451;--line:#dce7df;--paper:#f4f8f3}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper)}main{max-width:70rem;margin:auto;padding:3rem 1.5rem 5rem}
+header{display:flex;align-items:end;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;margin-bottom:2rem}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,4vw,3.3rem);line-height:1.08;letter-spacing:-.04em}h2{font-size:1.45rem;letter-spacing:-.02em}h3{font-size:1.05rem}
+.source,.muted{color:var(--muted)}.source{margin-top:.65rem}
+a{color:var(--green);text-underline-offset:.2em}a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #22826b;outline-offset:3px}
+button,.button{font:inherit;font-weight:650;cursor:pointer;border:1px solid var(--line);border-radius:.5rem;padding:.55rem .85rem;color:var(--ink);background:white;text-decoration:none}
+button.primary{background:var(--green);color:white;border-color:var(--green)}
+dl{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin:0 0 1.5rem}
+dl div{padding:1rem 1.15rem;border:1px solid var(--line);background:#fff;border-radius:.75rem}
+dt{color:var(--muted);font-size:.875rem}dd{font-size:1.65rem;line-height:1.2;font-weight:700;margin:.3rem 0 0}
+.status{background:#e8f1e8;border:1px solid #d5e5d6;border-radius:.65rem;padding:1rem 1.2rem;margin-bottom:2.2rem}.status p+p{margin-top:.3rem}
+.error{background:#fff2eb;border-color:#efc7b3}.rows{border:1px solid var(--line);border-radius:.8rem;background:white;overflow:hidden}
+.bar,.jobrow{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap}.bar{margin-bottom:1rem;align-items:center}
+.controls{display:flex;align-items:center;flex-wrap:wrap;gap:.85rem;font-size:.88rem}
+article{padding:1rem 1.2rem}article+article{border-top:1px solid var(--line)}.jobrow button{font-size:.85rem;white-space:nowrap}article p,.meta{font-size:.92rem;margin-top:.3rem}
+details{margin-top:.65rem;color:var(--muted);font-size:.9rem}summary{cursor:pointer;color:var(--green);width:fit-content}details ul{margin:.4rem 0;padding-left:1.3rem}li+li{margin-top:.4rem}.empty{padding:1rem 1.2rem}
+@media(max-width:600px){main{padding:2rem 1rem}dl{grid-template-columns:repeat(2,1fr)}article{padding:.9rem}header{margin-bottom:1.2rem}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div>
+<h1>{{.Title}}</h1>
+<p class="source">{{.Source}}</p>
+</div>
+{{if not .Export}}<form method="post" action="/collect"><input type="hidden" name="token" value="{{.Token}}"><button class="primary">{{.Action}}</button></form>{{end}}
+</header>
+{{if .Error}}<div class="status error" role="alert">{{.Error}}</div>{{end}}
+<dl>
+<div><dt>Saved jobs</dt><dd>{{.Counts.Saved}}</dd></div>
+<div><dt>Awaiting review</dt><dd>{{.Counts.New}}</dd></div>
+<div><dt>Reviewed</dt><dd>{{.Counts.Reviewed}}</dd></div>
+<div><dt>Runs</dt><dd>{{.Counts.Runs}}</dd></div>
+</dl>
+{{if .Recent.Started}}<section class="status" aria-label="Latest collection">
+<p><strong>Latest collection</strong></p>
+<p>{{.Recent.Observed}} observed · {{.Recent.Added}} added · {{.Recent.Repeated}} repeated</p>
+<p class="muted"><time datetime="{{.Recent.Started}}">{{.Recent.Started}}</time>{{if .Recent.Limited}} · Stopped at 500 postings{{end}}</p>
+</section>{{end}}
+<section aria-labelledby="job-list-heading">
+<div class="bar">
+<h2 id="job-list-heading">{{if .ReviewAll}}Saved jobs{{else}}Jobs awaiting review{{end}}</h2>
+{{if not .Export}}<nav class="controls" aria-label="Job list controls">
+<a href="/?reviewed={{if .ReviewAll}}0{{else}}1{{end}}{{if .WithGuidance}}&amp;guidance=1{{end}}">{{if .ReviewAll}}Show awaiting review{{else}}Include reviewed{{end}}</a>
+<a href="/?guidance={{if .WithGuidance}}0{{else}}1{{end}}{{if .ReviewAll}}&amp;reviewed=1{{end}}">{{if .WithGuidance}}Hide guidance{{else}}Show review guidance{{end}}</a>
+<a class="button" href="/report.html?reviewed={{if .ReviewAll}}1{{else}}0{{end}}&amp;guidance={{if .WithGuidance}}1{{else}}0{{end}}">Export HTML</a>
+</nav>{{end}}
+</div>
+{{if .WithGuidance}}<p class="muted" style="margin-bottom:.75rem">Guidance comes from the bundled review playbook. Confirm requirements against the listing.</p>{{end}}
+<div class="rows">
+{{range .Jobs}}
+<article>
+<div class="jobrow">
+<div>
+<h3>{{if .URL}}<a href="{{.URL}}" rel="noreferrer">{{.Title}}</a>{{else}}{{.Title}}{{end}}</h3>
+<p class="meta muted">{{.Company}}{{if .Location}} · {{.Location}}{{end}}{{if .Workplace}} · {{.Workplace}}{{end}}{{if .Reviewed}} · Reviewed{{end}}</p>
+</div>
+{{if and (not $.Export) (not .Reviewed)}}
+<form method="post" action="/review"><input type="hidden" name="token" value="{{$.Token}}"><input type="hidden" name="id" value="{{.ID}}">{{if $.WithGuidance}}<input type="hidden" name="guidance" value="1">{{end}}<button>Mark reviewed</button></form>
+{{end}}
+</div>
+{{if .Guidance}}<details{{if $.Export}} open{{end}}><summary>Review guidance</summary><ul>{{range .Guidance}}<li>{{.Text}}</li>{{end}}</ul></details>{{end}}
+</article>
+{{else}}<p class="empty muted">{{if .Counts.Saved}}No jobs awaiting review.{{else}}No saved jobs in this view.{{end}}</p>{{end}}
+</div>
+</section>
+</main>
+</body>
+</html>
